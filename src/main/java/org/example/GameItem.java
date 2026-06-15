@@ -5,15 +5,18 @@ import org.joml.Vector3f;
 public class GameItem {
 
     private final Mesh mesh;
+
     private final Vector3f position;
+
     private float scale;
+
     private final Vector3f rotation;
 
     public GameItem(Mesh mesh) {
         this.mesh = mesh;
-        position = new Vector3f(0, 0, 0);
+        position = new Vector3f();
         scale = 1;
-        rotation = new Vector3f(0, 0, 0);
+        rotation = new Vector3f();
     }
 
     public Vector3f getPosition() {

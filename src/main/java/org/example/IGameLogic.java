@@ -1,9 +1,14 @@
 package org.example;
 
 public interface IGameLogic {
-    void init(Window window) throws Exception; // Changed this line
-    void input(Window window);
-    void update(float interval);
+
+    void init(Window window) throws Exception;
+
+    void input(Window window, MouseInput mouseInput);
+
+    void update(float interval, MouseInput mouseInput);
+
     void render(Window window);
+
     void cleanup();
 }

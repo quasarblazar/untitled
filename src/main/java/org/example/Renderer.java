@@ -5,33 +5,41 @@ import static org.lwjgl.opengl.GL11.*;
 
 public class Renderer {
 
+    /**
+     * Field of View in Radians
+     */
     private static final float FOV = (float) Math.toRadians(60.0f);
+
     private static final float Z_NEAR = 0.01f;
+
     private static final float Z_FAR = 1000.f;
 
-    private ShaderProgram shaderProgram;
     private final Transformation transformation;
+
+    private ShaderProgram shaderProgram;
 
     public Renderer() {
         transformation = new Transformation();
     }
 
     public void init(Window window) throws Exception {
+        // Create shader
         shaderProgram = new ShaderProgram();
         shaderProgram.createVertexShader(Utils.loadResource("/vertex.vs"));
         shaderProgram.createFragmentShader(Utils.loadResource("/fragment.fs"));
         shaderProgram.link();
 
-        // Create uniforms for world and projection matrices
+        // Create uniforms for modelView and projection matrices and texture
         shaderProgram.createUniform("projectionMatrix");
-        shaderProgram.createUniform("worldMatrix");
+        shaderProgram.createUniform("modelViewMatrix");
+        shaderProgram.createUniform("texture_sampler");
     }
 
     public void clear() {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
-    public void render(Window window, GameItem[] gameItems) {
+    public void render(Window window, Camera camera, GameItem[] gameItems) {
         clear();
 
         if (window.isResized()) {
@@ -41,23 +49,21 @@ public class Renderer {
 
         shaderProgram.bind();
 
-        // Update projection Matrix once per frame render pass
+        // Update projection Matrix
         Matrix4f projectionMatrix = transformation.getProjectionMatrix(FOV, window.getWidth(), window.getHeight(), Z_NEAR, Z_FAR);
         shaderProgram.setUniform("projectionMatrix", projectionMatrix);
 
-        // Render each gameItem dynamically
-        if (gameItems != null) {
-            for (GameItem gameItem : gameItems) {
-                // Set world matrix location, rotation and scaling bounds for this specific item
-                Matrix4f worldMatrix = transformation.getWorldMatrix(
-                        gameItem.getPosition(),
-                        gameItem.getRotation(),
-                        gameItem.getScale());
-                shaderProgram.setUniform("worldMatrix", worldMatrix);
+        // Update view Matrix
+        Matrix4f viewMatrix = transformation.getViewMatrix(camera);
 
-                // Render the mesh structure data
-                gameItem.getMesh().render();
-            }
+        shaderProgram.setUniform("texture_sampler", 0);
+        // Render each gameItem
+        for (GameItem gameItem : gameItems) {
+            // Set model view matrix for this item
+            Matrix4f modelViewMatrix = transformation.getModelViewMatrix(gameItem, viewMatrix);
+            shaderProgram.setUniform("modelViewMatrix", modelViewMatrix);
+            // Render the mes for this game item
+            gameItem.getMesh().render();
         }
 
         shaderProgram.unbind();

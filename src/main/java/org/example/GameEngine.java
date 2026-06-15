@@ -3,27 +3,22 @@ package org.example;
 public class GameEngine implements Runnable {
 
     public static final int TARGET_FPS = 75;
+
     public static final int TARGET_UPS = 30;
 
     private final Window window;
+
     private final Timer timer;
+
     private final IGameLogic gameLogic;
-    private final Thread gameLoopThread;
+
+    private final MouseInput mouseInput;
 
     public GameEngine(String windowTitle, int width, int height, boolean vSync, IGameLogic gameLogic) throws Exception {
-        gameLoopThread = new Thread(this, "GAME_LOOP_THREAD");
         window = new Window(windowTitle, width, height, vSync);
+        mouseInput = new MouseInput();
         this.gameLogic = gameLogic;
         timer = new Timer();
-    }
-
-    public void start() {
-        String osName = System.getProperty("os.name");
-        if (osName.contains("Mac")) {
-            gameLoopThread.run();
-        } else {
-            gameLoopThread.start();
-        }
     }
 
     @Override
@@ -41,7 +36,8 @@ public class GameEngine implements Runnable {
     protected void init() throws Exception {
         window.init();
         timer.init();
-        gameLogic.init(window); // Changed this line to pass window
+        mouseInput.init(window);
+        gameLogic.init(window);
     }
 
     protected void gameLoop() {
@@ -49,7 +45,8 @@ public class GameEngine implements Runnable {
         float accumulator = 0f;
         float interval = 1f / TARGET_UPS;
 
-        while (!window.windowShouldClose()) {
+        boolean running = true;
+        while (running && !window.windowShouldClose()) {
             elapsedTime = timer.getElapsedTime();
             accumulator += elapsedTime;
 
@@ -62,10 +59,14 @@ public class GameEngine implements Runnable {
 
             render();
 
-            if (!window.isvSync()) {
+            if ( !window.isvSync() ) {
                 sync();
             }
         }
+    }
+
+    protected void cleanup() {
+        gameLogic.cleanup();
     }
 
     private void sync() {
@@ -75,25 +76,21 @@ public class GameEngine implements Runnable {
             try {
                 Thread.sleep(1);
             } catch (InterruptedException ie) {
-                // Handle exception
             }
         }
     }
 
     protected void input() {
-        gameLogic.input(window);
+        mouseInput.input(window);
+        gameLogic.input(window, mouseInput);
     }
 
     protected void update(float interval) {
-        gameLogic.update(interval);
+        gameLogic.update(interval, mouseInput);
     }
 
     protected void render() {
         gameLogic.render(window);
         window.update();
-    }
-
-    protected void cleanup() {
-        gameLogic.cleanup();
     }
 }
